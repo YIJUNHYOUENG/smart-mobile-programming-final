@@ -1,0 +1,794 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>스마트모바일 7~9회차 오지선다</title>
+<meta name="claude:search" content="스마트모바일프로그래밍 7~9회차(RecyclerView, SharedPreferences·Room, HTTP·Retrofit) 범위의 오지선다 문제 풀이 페이지. 회차별로 골라 한 문제씩 풀고, 고르면 정답과 각 보기가 왜 맞고 틀린지 해설이 나온다. 모바일에 맞춘 밝은 카드형 퀴즈, 오답 다시 풀기 지원.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Noto+Sans+KR:wght@400;500;700&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d0e18);--ink:light-dark(#14110f,#ecebf3);--mute:light-dark(#5d6170,#a3a6b8);--line:light-dark(#e3e5ec,#262838);--soft:light-dark(#f4f5f9,#161827);--acc:light-dark(#1d2bd8,#8d97ff);--ok:light-dark(#0b7a43,#4fd38f);--okbg:light-dark(#e3f6ec,#0f2a1d);--no:light-dark(#c0262d,#ff7d82);--nobg:light-dark(#fde8e8,#2d1215);--code:light-dark(#f3f4f8,#12131f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans KR",Inter,system-ui,sans-serif;overflow-x:clip;padding-bottom:env(safe-area-inset-bottom,0px)}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+pre{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:12px max(16px,4vw) 10px}
+.top{display:flex;align-items:baseline;justify-content:space-between;gap:12px;max-width:760px;margin:0 auto}
+h1{font-size:19px;line-height:1.2;margin:0;font-weight:700}
+.score{font:600 14px Inter,sans-serif;color:var(--mute);white-space:nowrap}
+.score b{color:var(--acc)}
+.chips{display:flex;gap:6px;overflow-x:auto;max-width:760px;margin:10px auto 0;padding-bottom:2px}
+.chip{flex:none;min-height:38px;padding:0 14px;border-radius:19px;border:1px solid var(--line);background:var(--soft);font-size:14px;font-weight:500}
+.chip[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}
+.bar{height:4px;background:var(--line);max-width:760px;margin:10px auto 0;border-radius:2px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--acc);transition:width .25s}
+</style>
+<header>
+  <div class="top"><h1>7~9회차 오지선다</h1><div class="score" id="score"></div></div>
+  <div class="chips" id="chips">
+    <button class="chip" data-f="all" aria-pressed="true">전체</button>
+    <button class="chip" data-f="7" aria-pressed="false">7회차 RecyclerView</button>
+    <button class="chip" data-f="8" aria-pressed="false">8회차 저장</button>
+    <button class="chip" data-f="9" aria-pressed="false">9회차 AI·HTTP</button>
+    <button class="chip" data-f="wrong" aria-pressed="false">틀린 문제 다시</button>
+    <button class="chip" data-f="reset">기록 초기화</button>
+  </div>
+  <div class="bar"><i id="bar"></i></div>
+</header>
+
+<style>
+main{max-width:760px;margin:0 auto;padding:18px max(16px,4vw) 120px}
+.meta{display:flex;gap:8px;align-items:center;font:600 13px Inter,"Noto Sans KR",sans-serif;color:var(--mute);margin-bottom:8px}
+.tag{padding:2px 9px;border-radius:10px;background:var(--soft);border:1px solid var(--line);color:var(--ink);font-weight:500}
+.q{font-size:18px;line-height:1.5;font-weight:700;margin:0 0 12px}
+.code{background:var(--code);border:1px solid var(--line);border-radius:10px;padding:12px 14px;font:13.5px/1.55 "JetBrains Mono",ui-monospace,monospace;margin:0 0 14px;white-space:pre}
+.opts{display:grid;gap:8px}
+.opt{display:grid;grid-template-columns:28px minmax(0,1fr);gap:8px;align-items:start;text-align:left;width:100%;min-height:52px;padding:12px 14px;border:1.5px solid var(--line);border-radius:12px;background:var(--bg);font-size:16px;line-height:1.45}
+.opt .n{font:700 15px Inter,sans-serif;color:var(--mute);padding-top:1px}
+.opt:hover:not([disabled]){border-color:var(--acc)}
+.opt[disabled]{cursor:default}
+.opt.ok{border-color:var(--ok);background:var(--okbg)}
+.opt.ok .n{color:var(--ok)}
+.opt.no{border-color:var(--no);background:var(--nobg)}
+.opt.no .n{color:var(--no)}
+.opt .t{overflow-wrap:anywhere}
+.opt code,.ex code{font:14px "JetBrains Mono",monospace;background:var(--code);padding:0 4px;border-radius:4px}
+.res{margin:16px 0 0;padding:14px 16px;border-radius:12px;font-weight:700;font-size:17px}
+.res.ok{background:var(--okbg);color:var(--ok)}
+.res.no{background:var(--nobg);color:var(--no)}
+.res span{display:block;font-weight:500;font-size:15px;color:var(--ink);margin-top:4px}
+.ex{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:8px}
+.ex li{display:grid;grid-template-columns:28px minmax(0,1fr);gap:8px;padding:10px 12px;border-radius:10px;background:var(--soft);font-size:15px;line-height:1.55}
+.ex li b{font:700 14px Inter,sans-serif}
+.ex li.ok b{color:var(--ok)}.ex li.no b{color:var(--mute)}
+.ex li em{font-style:normal;font-weight:700;margin-right:6px}
+.ex li.ok em{color:var(--ok)}.ex li.no em{color:var(--no)}
+.empty{padding:40px 0;text-align:center;color:var(--mute)}
+</style>
+<main id="card" aria-live="polite"></main>
+
+<style>
+nav{position:fixed;left:0;right:0;bottom:0;background:var(--bg);border-top:1px solid var(--line);padding:10px max(16px,4vw) calc(10px + env(safe-area-inset-bottom,0px))}
+nav div{display:flex;gap:8px;max-width:760px;margin:0 auto}
+nav button{min-height:48px;border-radius:12px;border:1px solid var(--line);background:var(--soft);font-weight:700;font-size:15px;padding:0 14px}
+nav #next{flex:1;background:var(--acc);border-color:var(--acc);color:#fff}
+nav #shuf{font-weight:500}
+nav button[disabled]{opacity:.4;cursor:default}
+.pos{font:600 13px Inter,sans-serif;color:var(--mute);align-self:center;white-space:nowrap;padding:0 4px}
+</style>
+<nav><div>
+  <button id="prev" aria-label="이전 문제">이전</button>
+  <span class="pos" id="pos"></span>
+  <button id="shuf">섞기</button>
+  <button id="next">다음</button>
+</div></nav>
+
+<script>
+{
+// [회차, 유형, 질문, 코드, [[정답, 해설], [오답, 해설] x4]]  — 보기 순서는 화면에서 섞임
+const Q = [
+// ───────── 7회차 ─────────
+[7,'이론','RecyclerView에서 "n번째 데이터를 n번째 줄에 넣는" 일을 맡는 것은?','',[
+['Adapter','Adapter가 데이터를 줄로 바꾸고 onBindViewHolder로 n번째 데이터를 채운다.'],
+['LayoutManager','LayoutManager는 줄을 어디에 놓을지(배치)만 정한다.'],
+['ViewHolder','ViewHolder는 한 줄의 뷰를 들고 있는 상자일 뿐, 데이터를 고르지 않는다.'],
+['ScrollView','ScrollView는 7회차에서 RecyclerView로 대체된 이전 방식이다.'],
+['Message','Message는 데이터 한 줄(data class)이지 줄을 채우는 주체가 아니다.']]],
+[7,'이론','화면을 내려 새 줄이 보일 때마다 그 줄에 데이터를 넣으려고 불리는 함수는?','',[
+['onBindViewHolder','재활용 줄에 position번째 데이터를 넣는 함수로, 스크롤할 때마다 계속 불린다.'],
+['onCreateViewHolder','빈 줄을 만드는 함수로 처음 몇 번만 불린다.'],
+['onCreate','Activity가 만들어질 때 한 번 불리는 생명주기 함수다.'],
+['setContentView','Activity 화면 XML을 붙이는 함수다.'],
+['notifyItemInserted','우리가 데이터 추가를 알릴 때 부르는 함수다.']]],
+[7,'이론','ViewHolder를 두는 까닭으로 옳은 것은?','',[
+['줄마다 findViewById를 되풀이하지 않으려고','줄을 만들 때 한 번만 찾아 두고 재활용 때 그대로 쓴다. 1,000줄도 스무 번 남짓만 찾는다.'],
+['데이터를 파일에 저장하려고','저장은 8회차 SharedPreferences·Room의 일이다.'],
+['회전해도 목록을 남기려고','회전 대응은 ViewModel의 일이다.'],
+['서버에서 데이터를 받으려고','서버 통신은 9회차 Retrofit의 일이다.'],
+['줄을 위에서 아래로 놓으려고','배치는 LayoutManager의 일이다.']]],
+[7,'이론','messages.add(…)만 하고 notify 함수를 부르지 않으면?','',[
+['데이터는 늘고 화면은 그대로다','Adapter·RecyclerView는 목록을 늘 지켜보지 않는다. 알려야 다시 그린다.'],
+['앱이 꺼진다','add 자체는 정상 동작이라 바로 꺼지지 않는다.'],
+['새 줄이 바로 보인다','알리지 않았으니 RecyclerView는 바뀐 걸 모른다.'],
+['목록이 비워진다','add는 목록을 비우지 않는다.'],
+['빌드 오류가 난다','문법 문제가 아니라 실행 결과의 문제다.']]],
+[7,'코드','빈칸에 들어갈 값으로 알맞은 것은?','LayoutInflater.from(parent.context)\n    .inflate(R.layout.item_message, parent, ____)',[
+['false','크기 계산에만 parent를 쓰고 붙이지는 않는다. 붙이는 일은 RecyclerView가 한다.'],
+['true','직접 붙여 버려 RecyclerView가 다시 붙일 때 오류로 앱이 꺼진다.'],
+['null','세 번째 값은 Boolean이라 null을 넣을 자리가 아니다.'],
+['parent','parent는 두 번째 인자 자리다.'],
+['0','세 번째 값은 Boolean이다.']]],
+[7,'이론','목록이 하나도 안 보일 때, 원인이 아닌 것은?','',[
+['item의 바깥 높이를 wrap_content로 둠','wrap_content가 올바른 설정이다. match_parent가 실수다.'],
+['layoutManager를 붙이지 않음','배치 방법이 없으면 아무 줄도 놓이지 않는다.'],
+['getItemCount가 0을 돌려줌','줄 수가 0이면 그리지 않는다.'],
+['rvChat.adapter를 붙이지 않음','Adapter가 없으면 줄을 만들 수 없다.'],
+['RecyclerView 높이가 0dp인데 제약이 없음','제약이 없으면 0dp가 그대로 0이라 보이지 않는다.']]],
+[7,'이론','회전해도 대화 목록이 남게 하는 방법으로 알맞은 것은?','',[
+['messages를 ViewModel에 둔다','ViewModel은 회전해도 남아서 새 화면에 이어진다.'],
+['onCreate에서 messages를 새로 만든다','회전 때 onCreate가 다시 불리니 오히려 비워진다.'],
+['adapter를 lateinit으로 둔다','lateinit은 나중에 초기화한다는 뜻일 뿐 보존과 무관하다.'],
+['notifyDataSetChanged를 부른다','다시 그리기일 뿐 데이터를 지키지 않는다.'],
+['Toast로 알린다','알림 메시지일 뿐이다.']]],
+[7,'코드','"목록 맨 끝에 m 한 줄을 더하고 화면에 알린다"를 하는 코드는?','',[
+['messages.add(m); adapter.notifyItemInserted(messages.size - 1)','데이터 먼저 바꾸고, 새로 생긴 마지막 자리(size - 1)를 알린다.'],
+['adapter.notifyItemInserted(messages.size - 1); messages.add(m)','순서가 반대다. 알릴 때 아직 데이터가 없다.'],
+['messages.add(m); adapter.notifyItemInserted(messages.size)','size는 없는 자리다. 마지막은 size - 1.'],
+['messages.add(m); adapter.notifyItemRemoved(messages.size - 1)','추가인데 삭제 알림을 보냈다.'],
+['messages.add(m)','알리지 않아 화면이 그대로다.']]],
+[7,'이론','RecyclerView에서 줄을 "어디에 어떤 모양으로 놓을지(세로 한 줄씩, 바둑판 등)"를 정하는 것은?','',[
+['LayoutManager','LinearLayoutManager는 위에서 아래로, GridLayoutManager는 바둑판으로 놓는다.'],
+['Adapter','Adapter는 데이터를 줄로 바꾸는 일을 한다.'],
+['ViewHolder','ViewHolder는 한 줄의 뷰를 들고 있다.'],
+['LayoutInflater','XML을 View 객체로 만드는 도구다.'],
+['ConstraintLayout','Activity 화면의 배치이지 목록 줄 배치가 아니다.']]],
+[7,'이론','메시지가 1,000개일 때 onCreateViewHolder가 불리는 횟수로 가장 알맞은 것은?','',[
+['화면에 보이는 줄 수 + 몇 개 (열 번 남짓)','보이는 만큼만 만들고, 나간 줄은 재활용한다.'],
+['1,000번','줄마다 새로 만들면 재활용하는 의미가 없다.'],
+['1번','한 줄로는 화면을 채울 수 없다.'],
+['스크롤할 때마다 계속','스크롤마다 계속 불리는 건 onBindViewHolder다.'],
+['0번','Adapter가 있으면 최소한 보이는 줄은 만든다.']]],
+[7,'코드','getItemCount()가 돌려줘야 하는 값은?','class MessageAdapter(private val items: List<Message>) …\noverride fun getItemCount() = ____',[
+['items.size','목록 크기가 곧 줄 수다.'],
+['items.size - 1','마지막 번호(index)이지 개수가 아니다. 한 줄이 빠진다.'],
+['10','보이는 줄 수가 아니라 전체 데이터 개수를 돌려준다.'],
+['position','position은 onBind의 매개변수다.'],
+['items.lastIndex','lastIndex도 size - 1이라 한 줄 모자란다.']]],
+[7,'이론','item_message.xml의 바깥 LinearLayout 높이를 match_parent로 두면?','',[
+['한 줄이 한 화면을 차지한다','줄 높이가 부모(RecyclerView) 높이만큼 커진다. wrap_content가 맞다.'],
+['목록이 아예 안 보인다','줄은 보이지만 한 화면에 하나씩만 보인다.'],
+['앱이 꺼진다','오류가 아니라 모양 문제다.'],
+['말풍선이 오른쪽으로 붙는다','좌우 정렬은 gravity로 정한다.'],
+['아무 차이가 없다','높이 설정이라 크게 달라진다.']]],
+[7,'코드','아래처럼 else를 빼면 생기는 문제는?','if (m.isUser) {\n    holder.row.gravity = Gravity.END\n    holder.tvText.setBackgroundResource(R.drawable.bubble_user)\n}',[
+['재활용된 줄에 이전 줄의 위치·색이 남아 비서 말이 초록·오른쪽이 될 수 있다','ViewHolder는 재활용되므로 모든 칸을 매번 다시 정해야 한다.'],
+['빌드 오류가 난다','if만 써도 문법은 맞다.'],
+['내 말이 왼쪽에 붙는다','isUser면 END로 정하므로 내 말은 오른쪽이다.'],
+['비서 말이 아예 안 보인다','글자는 정상으로 채워진다. 모양만 섞인다.'],
+['문제없다','재활용 때문에 반드시 문제가 생긴다.']]],
+[7,'코드','내 말풍선을 오른쪽에 붙이는 코드로 알맞은 것은?','',[
+['holder.row.gravity = Gravity.END','폭 가득한 바깥 상자(row)의 gravity를 END로 바꿔 안쪽 말풍선을 오른쪽에 붙인다.'],
+['holder.row.gravity = Gravity.START','START는 왼쪽, 비서 말풍선이다.'],
+['holder.tvText.textSize = Gravity.END','gravity는 글자 크기가 아니다.'],
+['rvChat.gravity = Gravity.END','RecyclerView 전체가 아니라 줄마다 정해야 한다.'],
+['holder.tvTime.setTextColor(Color.WHITE)','시각 글자색일 뿐 위치와 무관하다.']]],
+[7,'이론','길게 눌러 삭제할 때 엉뚱한 줄이 지워진다. 고칠 방법은?','',[
+['누른 순간의 holder.bindingAdapterPosition을 쓴다','앞 줄이 지워지면 번호가 당겨진다. onBind 때 position을 붙잡아 두면 어긋난다.'],
+['onBind의 position 값을 변수에 저장해 둔다','그게 바로 원인이다. 시간이 지나면 번호가 바뀐다.'],
+['notifyDataSetChanged를 부른다','다시 그리기일 뿐 번호 문제를 해결하지 않는다.'],
+['LayoutManager를 Grid로 바꾼다','배치와 무관하다.'],
+['inflate의 세 번째 값을 true로 한다','앱이 꺼질 뿐이다.']]],
+[7,'코드','Adapter 생성자의 onLongClick: (Int) -> Unit 이 뜻하는 것은?','class MessageAdapter(\n    private val items: List<Message>,\n    private val onLongClick: (Int) -> Unit\n)',[
+['Int 하나를 받고 돌려주는 값이 없는 함수(람다)','MainActivity가 { pos -> deleteAt(pos) }를 넘겨 주고, Adapter는 자리 번호만 넣어 부른다.'],
+['Int 값을 돌려주는 함수','반환형은 Unit(없음)이다. 돌려주는 값이 없다.'],
+['Int 목록','List<Int>가 아니라 함수 타입이다.'],
+['길게 누른 시간(ms)','매개변수는 눌린 줄의 position이다.'],
+['클릭 횟수를 세는 변수','변수가 아니라 할 일을 담은 함수다.']]],
+[7,'코드','setOnLongClickListener 블록 마지막의 true가 뜻하는 것은?','holder.itemView.setOnLongClickListener {\n    onLongClick(holder.bindingAdapterPosition)\n    true\n}',[
+['길게 누름을 여기서 처리했다','true를 돌려주면 이벤트를 처리했다는 뜻이다.'],
+['삭제에 성공했다','삭제는 MainActivity의 확인 창에서 따로 일어난다.'],
+['줄을 숨긴다','화면 표시와 무관하다.'],
+['다시 그린다','다시 그리기는 notify의 일이다.'],
+['반복 실행한다','한 번 처리했다는 뜻이다.']]],
+[7,'코드','확인 창에서 "삭제"를 눌렀을 때 빈칸에 들어갈 코드는?','.setPositiveButton("삭제") { _, _ ->\n    messages.removeAt(pos)\n    ____\n}',[
+['adapter.notifyItemRemoved(pos)','그 줄을 빼고 아래 줄을 당기라고 알린다.'],
+['adapter.notifyItemInserted(pos)','추가 알림이라 반대다.'],
+['adapter.notifyItemChanged(pos)','내용 변경 알림이다. 줄 수가 줄었다는 정보가 없다.'],
+['rvChat.scrollToPosition(pos)','스크롤만 하고 알리지 않는다.'],
+['messages.add(pos)','데이터를 다시 넣는 코드가 아니다.']]],
+[7,'이론','notifyDataSetChanged()를 쓰지 않고 notifyItemInserted를 쓰는 이유로 옳은 것은?','',[
+['바뀐 줄만 다시 그려 빠르고 애니메이션이 나오기 때문','notifyDataSetChanged는 전체를 다시 그려 느리고 애니메이션이 없다.'],
+['notifyDataSetChanged는 오류가 나기 때문','동작은 한다. 비효율적일 뿐이다.'],
+['notifyItemInserted만 데이터를 추가해 주기 때문','데이터 추가는 add가 한다. notify는 알리기만 한다.'],
+['notifyDataSetChanged는 Room에서만 쓰기 때문','Room과 무관한 Adapter 함수다.'],
+['둘은 완전히 같다','다시 그리는 범위가 다르다.']]],
+[7,'이론','LayoutInflater가 하는 일은?','',[
+['XML 레이아웃을 View 객체로 만든다','item_message.xml(설계도)을 코드에서 쓸 수 있는 뷰로 부풀린다(inflate).'],
+['View를 XML로 저장한다','방향이 반대다.'],
+['줄의 위치를 정한다','LayoutManager의 일이다.'],
+['데이터를 줄로 바꾼다','Adapter의 일이다.'],
+['뷰를 찾아 둔다','findViewById와 ViewHolder의 일이다.']]],
+[7,'코드','deleteAt의 첫 줄이 거르는 RecyclerView.NO_POSITION 값은?','if (pos == RecyclerView.NO_POSITION) return',[
+['-1','자리를 못 찾으면 -1이 온다. 그대로 removeAt(-1)하면 꺼진다.'],
+['0','0은 첫 번째 줄의 정상 번호다.'],
+['null','pos는 Int라 null이 아니다.'],
+['messages.size','없는 자리이긴 하지만 NO_POSITION 값은 아니다.'],
+['1','두 번째 줄의 정상 번호다.']]],
+[7,'코드','실제 폰에서 키보드가 입력창을 가릴 때 insets 코드에 더하는 것은?','insets.getInsets(\n    WindowInsetsCompat.Type.systemBars()\n    or ____)',[
+['WindowInsetsCompat.Type.ime()','ime는 키보드 높이다. 그만큼 아래 여백이 생긴다.'],
+['WindowInsetsCompat.Type.statusBars()','상태 표시줄은 systemBars에 이미 들어 있다.'],
+['Gravity.END','정렬 값이라 insets와 무관하다.'],
+['LinearLayoutManager(this)','목록 배치 도구다.'],
+['MODE_PRIVATE','SharedPreferences 모드다.']]],
+[7,'이론','messages[2]가 "날씨 알려줘"다. 아래로 2칸 스크롤해 그 말이 화면 맨 위에 보일 때, 이 데이터의 position은?','',[
+['2','position은 화면 줄 번호가 아니라 데이터 번호라 스크롤해도 바뀌지 않는다.'],
+['0','화면상 첫 줄일 뿐 데이터 번호는 그대로다.'],
+['1','스크롤로 번호가 당겨지지 않는다.'],
+['4','스크롤만큼 더해지지 않는다.'],
+['알 수 없다','데이터 번호는 언제나 messages 안의 순서로 정해진다.']]],
+[7,'이론','position이 실제로 바뀌는 경우는?','',[
+['앞쪽 데이터를 지우거나 앞에 끼워 넣을 때','앞을 지우면 당겨지고, 앞에 끼우면 밀린다.'],
+['스크롤할 때','스크롤은 보이는 범위만 바꾼다.'],
+['화면 밖으로 나가 재활용될 때','ViewHolder가 바뀔 뿐 데이터 번호는 그대로다.'],
+['맨 뒤에 추가할 때','뒤에 추가해도 앞쪽 번호는 그대로다.'],
+['notifyItemChanged를 부를 때','내용만 바뀌고 번호는 그대로다.']]],
+[7,'이론','화면 밖으로 나가 보관함에 들어간 ViewHolder에 대한 설명으로 옳은 것은?','',[
+['이전 데이터가 그대로 남아 있다가, 다시 쓰일 때 onBindViewHolder가 새 값으로 덮어쓴다','그래서 onBind에서 적지 않은 칸은 이전 값이 남는다.'],
+['들어갈 때 데이터가 자동으로 지워진다','지우지 않는다. 덮어쓸 뿐이다.'],
+['삭제되고 다음에 새로 만들어진다','삭제하지 않고 재사용한다. 그게 재활용이다.'],
+['원래 위치로만 돌아온다','방향 없이 빈자리 어디에나 다시 쓰인다.'],
+['고정된 index를 가지고 있다','ViewHolder에는 고정 번호가 없다. 그때 담은 데이터의 번호를 빌린다.']]],
+[7,'코드','한 줄의 내용만 바뀌었을 때(예: "입력 중…"을 답으로 교체) 부르는 함수는?','',[
+['notifyItemChanged(pos)','그 줄 내용만 다시 그린다.'],
+['notifyItemInserted(pos)','새 줄이 생긴 게 아니다.'],
+['notifyItemRemoved(pos)','줄이 빠진 게 아니다.'],
+['notifyItemRangeInserted(0, pos)','여러 줄을 추가할 때 쓴다.'],
+['scrollToPosition(pos)','스크롤일 뿐 알림이 아니다.']]],
+[7,'이론','나·비서 말풍선을 XML 두 개(item_user, item_bot)로 나누는 getItemViewType 방식을 쓰는 경우는?','',[
+['두 줄의 모양이 크게 다를 때','색·위치만 다르면 onBind의 if로 충분하다.'],
+['색만 다를 때','색만 다르면 if로 충분하다.'],
+['줄이 1,000개 넘을 때','개수와 무관하다.'],
+['회전을 지원할 때','회전은 ViewModel이다.'],
+['삭제 기능을 넣을 때','삭제와 무관하다.']]],
+[7,'이론','삭제할 때 Toast가 아니라 AlertDialog를 쓰는 까닭은?','',[
+['사용자의 답(삭제/취소)을 받아야 해서','잘못 누르면 되돌릴 수 없으니 확인을 받는다. Toast는 알리기만 한다.'],
+['AlertDialog가 더 빨라서','속도 문제가 아니다.'],
+['Toast는 RecyclerView에서 못 써서','쓸 수는 있다. 답을 못 받을 뿐이다.'],
+['AlertDialog가 자동으로 삭제해 줘서','삭제 코드는 우리가 버튼 안에 쓴다.'],
+['Toast는 한글이 안 돼서','한글은 잘 나온다.']]],
+[7,'코드','addMessage의 마지막 줄이 하는 일은?','private fun addMessage(text: String, isUser: Boolean) {\n    messages.add(Message(text, isUser, now()))\n    adapter.notifyItemInserted(messages.size - 1)\n    rvChat.scrollToPosition(messages.size - 1)\n}',[
+['새로 추가한 마지막 줄이 보이도록 아래로 스크롤','화면이 차면 새 말이 화면 밖에 생기므로 내려 준다.'],
+['데이터를 추가한다','첫 줄이 한다.'],
+['Adapter에 알린다','둘째 줄이 한다.'],
+['맨 위로 올린다','마지막 자리(size - 1)로 간다.'],
+['줄을 지운다','삭제와 무관하다.']]],
+[7,'코드','MessageAdapter(messages)로 넘긴 뒤 messages에 add하면 Adapter의 items는?','',[
+['같은 목록을 가리키므로 함께 늘어난다','Adapter는 목록을 복사하지 않는다. 그래서 바꾸고 알리기만 하면 된다.'],
+['처음 넘긴 시점의 복사본이라 그대로다','복사하지 않는다.'],
+['비워진다','add는 비우지 않는다.'],
+['오류가 난다','정상 동작이다.'],
+['notify를 부를 때 다시 복사된다','notify는 알리기만 한다.']]],
+[7,'코드','ViewHolder 클래스 선언으로 알맞은 것은?','',[
+['class Holder(v: View) : RecyclerView.ViewHolder(v)','RecyclerView.ViewHolder를 상속하고 뷰를 넘긴다.'],
+['class Holder(v: View) : RecyclerView.Adapter(v)','Adapter가 아니라 ViewHolder를 상속한다.'],
+['class Holder : AppCompatActivity()','Activity가 아니다.'],
+['data class Holder(val text: String)','데이터 클래스가 아니라 뷰를 들고 있는 상자다.'],
+['class Holder(v: View) : LayoutInflater(v)','LayoutInflater는 상속 대상이 아니다.']]],
+[7,'이론','말풍선 배경 bubble_bot.xml의 <corners android:radius="14dp"/>가 정하는 것은?','',[
+['모서리 둥글기','shape 안 corners는 둥근 정도, solid는 채울 색이다.'],
+['채울 색','색은 <solid>다.'],
+['글자 크기','글자 크기는 TextView의 textSize다.'],
+['말풍선 위치','위치는 gravity로 정한다.'],
+['테두리 두께','테두리는 <stroke>다(수업 범위 밖).']]],
+[7,'이론','7회차 AI 서버에서 시작.bat 검은 창을 닫으면?','',[
+['서버가 꺼진다','검은 창이 서버다. 최소화만 해야 한다.'],
+['백그라운드에서 계속 돈다','창을 닫으면 프로그램이 끝난다.'],
+['모델이 지워진다','파일은 남는다. 다시 켜면 된다.'],
+['API 키가 바뀐다','키는 그대로 smp-test-key다.'],
+['앱이 서버를 대신 켠다','앱은 묻기만 한다.']]],
+[7,'이론','PC 브라우저에서 모델 서버에 물을 때 "Invalid API Key"가 뜬다. 원인은?','',[
+['API 키(smp-test-key)를 넣지 않았다','Enter API Key에 키를 넣고 Save & Retry를 누른다.'],
+['서버가 꺼졌다','꺼졌으면 "연결할 수 없음"이 뜬다.'],
+['주소를 10.0.2.2로 썼다','PC 브라우저는 127.0.0.1을 쓴다. 키 오류와는 다르다.'],
+['모델 파일이 없다','키 오류 메시지와 무관하다.'],
+['OneDrive 폴더에 복사했다','복사 위치 문제로 이 메시지가 나지 않는다.']]],
+[7,'이론','모델서버_배포 폴더를 바탕 화면이 아니라 C 드라이브 바로 아래에 두는 이유는?','',[
+['OneDrive가 켜져 있으면 3.8GB를 인터넷에 올리려 해서','바탕 화면·문서 폴더는 OneDrive 동기화 대상일 수 있다.'],
+['C 드라이브가 더 빨라서','속도 때문이 아니다.'],
+['바탕 화면에서는 bat 파일이 실행되지 않아서','실행은 된다.'],
+['안드로이드 스튜디오가 C 드라이브만 읽어서','서버는 스튜디오와 무관하다.'],
+['API 키가 경로에 따라 바뀌어서','키는 경로와 무관하다.']]],
+
+// ───────── 8회차 ─────────
+[8,'이론','앱을 껐다 켜도 남아야 하는 "사용자 이름" 하나를 저장하기에 알맞은 것은?','',[
+['SharedPreferences','이름표→값 형태로 기기 파일에 적는다. 작은 설정 몇 개에 알맞다.'],
+['var 속성','변수는 앱이 꺼지면 사라진다(칠판).'],
+['Toast','알림 메시지일 뿐이다.'],
+['Intent','화면 사이에 값을 전달할 뿐 저장하지 않는다.'],
+['ViewHolder','목록 한 줄의 뷰 상자다.']]],
+[8,'이론','Dao 함수를 suspend로 만들고 launch 안에서 부르는 까닭은?','',[
+['DB 일을 기다리는 동안 화면이 멈추지 않게','메인 스레드에서 DB를 쓰면 화면이 멈추므로 Room이 막는다.'],
+['코드가 짧아져서','오히려 launch가 늘어난다.'],
+['표를 자동으로 만들려고','표는 @Entity·@Database로 만든다.'],
+['id를 매기려고','id는 @PrimaryKey(autoGenerate)가 매긴다.'],
+['빌드를 빠르게 하려고','빌드 속도와 무관하다.']]],
+[8,'이론','지운 메시지가 앱을 다시 켜면 되살아난다. 가장 먼저 볼 곳은?','',[
+['addMessage에서 copy(id = id)를 했는지','목록의 id가 0이면 delete가 표의 줄을 찾지 못한다.'],
+['getSharedPreferences의 파일 이름','이름 저장과 무관하다.'],
+['layoutManager','목록 배치와 무관하다.'],
+['item_message.xml의 높이','모양과 무관하다.'],
+['Run 버튼','실행 방법 문제가 아니다.']]],
+[8,'코드','다시 켜면 이름이 홍길동으로 돌아간다. 빠진 것은?','prefs.edit()\n    .putString("name", name)\n    ____',[
+['.apply()','apply가 있어야 파일에 저장된다.'],
+['.commitName()','없는 함수다.'],
+['.save("name")','SharedPreferences에 save 함수는 없다.'],
+['.getString("name")','읽기 함수다.'],
+['.edit()','이미 첫 줄에서 불렀다.']]],
+[8,'코드','getSharedPreferences("settings", MODE_PRIVATE)의 MODE_PRIVATE 뜻은?','',[
+['이 앱만 읽고 쓸 수 있다','다른 앱은 이 수첩을 볼 수 없다.'],
+['메모리에만 저장한다','기기 파일(settings.xml)에 저장한다.'],
+['한 번 쓰면 못 고친다','언제든 덮어쓸 수 있다.'],
+['암호화한다','암호화 옵션이 아니다.'],
+['앱을 지워도 남는다','앱을 지우면 함께 지워진다.']]],
+[8,'코드','prefs.getString("name", "홍길동")에서 "홍길동"의 역할은?','',[
+['저장된 값이 없을 때 쓸 기본값','처음 켜서 아직 적은 적이 없을 때 쓰인다.'],
+['저장할 값','저장은 putString이 한다.'],
+['찾을 이름표','이름표는 첫 번째 인자 "name"이다.'],
+['파일 이름','파일 이름은 "settings"다.'],
+['비밀번호','그런 기능은 없다.']]],
+[8,'코드','getString 뒤에 ?: "홍길동"을 한 번 더 붙이는 이유는?','name = prefs.getString("name", "홍길동") ?: "홍길동"',[
+['getString의 결과가 null일 수도 있어서','반환형이 String?이라 null을 막아 String에 넣는다.'],
+['기본값이 두 개 필요해서','기본값은 하나다. 타입 문제를 해결하는 것이다.'],
+['저장도 함께 하려고','?:는 저장하지 않는다.'],
+['이름표를 바꾸려고','이름표와 무관하다.'],
+['빌드를 빠르게 하려고','속도와 무관하다.']]],
+[8,'이론','SharedPreferences로 저장한 값이 실제로 적히는 파일은?','',[
+['shared_prefs/settings.xml','앱 data 폴더 안. Device Explorer에서 <map>으로 볼 수 있다.'],
+['chat.db','Room 데이터베이스 파일이다.'],
+['local.properties','9회차 API 키를 둔 빌드 설정 파일이다.'],
+['AndroidManifest.xml','앱 설정 파일이다.'],
+['strings.xml','문자열 리소스 파일이다.']]],
+[8,'이론','대화 수백 줄을 SharedPreferences가 아니라 Room에 저장하는 이유로 가장 알맞은 것은?','',[
+['같은 모양의 기록이 계속 쌓이면 표가 순서·삭제·골라 보기에 알맞아서','msg1, msg2… 이름표로는 끝이 없고 다루기 어렵다.'],
+['SharedPreferences는 한글을 저장 못 해서','한글도 저장된다.'],
+['Room은 인터넷으로 저장해서','Room은 기기 안 SQLite다.'],
+['SharedPreferences는 앱을 끄면 지워져서','SharedPreferences도 꺼도 남는다.'],
+['Room이 코드가 더 짧아서','설정 하나에는 SharedPreferences가 더 짧다.']]],
+[8,'코드','@Entity(tableName = "messages")를 data class Message 위에 붙이면?','',[
+['Message가 messages 표의 한 줄이 된다','속성은 칸, Message 하나는 표의 한 줄이다.'],
+['messages 표를 지운다','표를 정의하는 것이다.'],
+['Dao가 만들어진다','Dao는 따로 @Dao interface로 만든다.'],
+['데이터베이스 파일 이름이 messages가 된다','파일 이름은 databaseBuilder의 "chat.db"다.'],
+['메시지가 자동 저장된다','저장은 dao.insert를 불러야 한다.']]],
+[8,'코드','@PrimaryKey(autoGenerate = true) val id: Long = 0 에 대한 설명으로 옳은 것은?','',[
+['insert할 때 Room이 1, 2, 3… 번호를 매긴다','같은 글을 또 보내도 id로 구분된다. 지운 번호는 다시 쓰지 않는다.'],
+['우리가 직접 번호를 넣어야 한다','autoGenerate라 Room이 매긴다.'],
+['id는 항상 0으로 저장된다','0은 기본값이고 insert하면 새 번호가 된다.'],
+['같은 글이면 같은 id가 된다','글과 무관하게 새 번호다.'],
+['지운 번호를 다시 쓴다','다시 쓰지 않는다.']]],
+[8,'이론','@Dao interface MessageDao의 함수 몸통은 누가 만드나?','',[
+['Room(ksp)이 코드를 생성한다','우리는 부탁할 일만 적는다. 그래서 interface다.'],
+['우리가 직접 SQL로 구현한다','그건 SQLiteOpenHelper 방식이다.'],
+['Retrofit이 만든다','Retrofit은 9회차 서버 창구다.'],
+['MainActivity가 만든다','MainActivity는 부를 뿐이다.'],
+['Gradle이 내려받는다','라이브러리 자체가 아니라 생성된 코드다.']]],
+[8,'코드','@Query("SELECT * FROM messages ORDER BY id")가 하는 일은?','',[
+['messages 표의 모든 칸을 id 순서로 모두 꺼낸다','SELECT * = 모든 칸, ORDER BY id = id 순서.'],
+['id가 가장 큰 한 줄만 꺼낸다','LIMIT이 없으니 전부다.'],
+['모든 줄을 지운다','DELETE가 아니다.'],
+['새 줄을 넣는다','INSERT가 아니다.'],
+['isUser가 true인 줄만 꺼낸다','WHERE 조건이 없다.']]],
+[8,'코드','suspend fun insert(m: Message): Long 이 돌려주는 Long은?','',[
+['새로 매겨진 줄의 id','이 값을 copy(id = id)로 목록에도 넣는다.'],
+['표의 전체 줄 수','개수가 아니라 새 번호다.'],
+['저장에 걸린 시간','시간이 아니다.'],
+['성공이면 1, 실패면 0','성공 여부가 아니라 id다.'],
+['메시지 글자 수','글자 수가 아니다.']]],
+[8,'코드','@Database(entities = [Message::class], version = 1)에서 entities가 뜻하는 것은?','',[
+['이 데이터베이스에 담을 표(Entity) 목록','Message 표 하나를 담는다.'],
+['데이터베이스 파일 이름','파일 이름은 "chat.db"다.'],
+['Dao 목록','Dao는 messageDao() 함수로 내준다.'],
+['표 모양 번호','그건 version이다.'],
+['저장할 메시지 개수','개수 제한이 아니다.']]],
+[8,'코드','AppDatabase의 companion object get()이 db가 null일 때만 만드는 이유는?','if (db == null) db = Room.databaseBuilder(…).build()\nreturn db!!',[
+['데이터베이스(건물)를 앱에 하나만 세우려고','처음만 chat.db로 세우고 다음부터 같은 건물을 돌려준다.'],
+['null이면 오류가 나서 막으려고','하나만 두려는 설계다.'],
+['매번 새 DB를 만들어 초기화하려고','반대다. 매번 만들지 않는다.'],
+['id를 매기려고','id는 @PrimaryKey가 매긴다.'],
+['권한을 받으려고','권한과 무관하다.']]],
+[8,'코드','Room을 넣는 Gradle 줄로 알맞은 것은?','',[
+['implementation("…room-runtime:2.8.5") + ksp("…room-compiler:2.8.5")','본체는 implementation, 코드 생성기는 ksp로. 버전은 같게.'],
+['implementation 두 줄로 runtime·compiler 모두','compiler를 implementation으로 넣으면 …_Impl 오류로 꺼진다.'],
+['ksp 두 줄로 runtime·compiler 모두','runtime은 앱에서 쓰는 본체라 implementation이다.'],
+['retrofit:3.0.0','9회차 서버 통신 라이브러리다.'],
+['아무것도 넣지 않아도 된다','Room은 별도 라이브러리다.']]],
+[8,'이론','앱이 켜자마자 꺼지고 Logcat에 …_Impl 관련 오류가 있다. 원인은?','',[
+['room-compiler를 ksp로 넣지 않았다','생성된 구현 클래스(_Impl)가 없어서 꺼진다.'],
+['apply()가 빠졌다','SharedPreferences 문제다.'],
+['INTERNET 권한이 없다','9회차 통신 문제다.'],
+['layoutManager가 없다','목록이 안 보일 뿐 꺼지지 않는다.'],
+['isEmpty 검사가 없다','인사가 쌓일 뿐이다.']]],
+[8,'코드','onCreate에서 이렇게 썼더니 빨간 줄이 생겼다. 원인은?','val saved = dao.getAll()',[
+['suspend 함수를 launch(코루틴) 밖에서 불렀다','lifecycleScope.launch { } 안에서 불러야 한다.'],
+['getAll의 이름이 틀렸다','이름은 맞다.'],
+['@Entity가 없다','그러면 다른 오류가 난다.'],
+['Message에 id가 없다','이 줄의 문제가 아니다.'],
+['saved를 var로 써야 한다','val로 충분하다.']]],
+[8,'이론','Dao 함수에 suspend를 빼고 메인 스레드에서 불렀다. 결과는?','',[
+['Room이 막아서 앱이 꺼진다 (Cannot access database on the main thread)','화면이 멈추는 걸 막으려는 Room의 규칙이다.'],
+['정상 동작한다','Room은 메인 스레드 접근을 막는다.'],
+['빨간 줄만 생기고 실행은 된다','suspend가 없으니 빨간 줄은 없고 실행 중 꺼진다.'],
+['데이터가 두 번 저장된다','중복과 무관하다.'],
+['자동으로 코루틴이 된다','자동 전환은 없다.']]],
+[8,'코드','켤 때마다 인사가 하나씩 쌓인다. 빠진 코드는?','lifecycleScope.launch {\n    val saved = dao.getAll()\n    ____ addMessage("안녕하세요, $name 님.", false)\n    …\n}',[
+['if (saved.isEmpty())','저장된 게 없을 때(처음)만 인사한다. 인사도 표에 적히기 때문.'],
+['if (saved.isNotEmpty())','반대다. 저장된 게 있을 때마다 인사가 쌓인다.'],
+['while (true)','무한히 인사한다.'],
+['try','예외 처리와 무관하다.'],
+['if (name == "홍길동")','이름과 무관하다.']]],
+[8,'코드','켤 때 저장된 대화 여러 줄을 한 번에 목록에 붙인 뒤 부르는 notify는?','messages.addAll(saved)\nadapter.____',[
+['notifyItemRangeInserted(0, saved.size)','0번부터 saved.size개가 한꺼번에 생겼다고 알린다.'],
+['notifyItemInserted(0)','한 줄만 알린다.'],
+['notifyItemRemoved(0)','삭제 알림이다.'],
+['notifyItemChanged(saved.size)','내용 변경 알림이다.'],
+['scrollToPosition(0)','알림이 아니라 스크롤이다.']]],
+[8,'이론','앱을 끌 때(onDestroy) 한꺼번에 저장하지 않고 보낼 때마다 insert하는 이유는?','',[
+['강제 종료·배터리 방전 때는 onDestroy가 불리지 않아 대화가 사라질 수 있어서','그때그때 저장해야 안전하다.'],
+['onDestroy에서는 Room을 쓸 수 없어서','쓸 수는 있지만 불린다는 보장이 없다.'],
+['한꺼번에 저장하면 id가 안 생겨서','id는 생긴다.'],
+['insert는 한 번에 하나만 되어서','핵심 이유가 아니다.'],
+['onDestroy는 앱을 켤 때 불려서','끝날 때 불리는 함수다.']]],
+[8,'이론','Database Inspector에서 isUser 칸이 true인 줄은 어떻게 보이나?','',[
+['1','SQLite에서 true는 1, false는 0으로 적힌다.'],
+['true','글자 true가 아니라 숫자로 저장된다.'],
+['user','역할 이름이 아니다.'],
+['Y','Y/N이 아니다.'],
+['비어 있음','값은 저장된다.']]],
+[8,'코드','8회차 deleteAt에서 removeAt의 반환값을 받아 두는 이유는?','val m = messages.removeAt(pos)\nadapter.notifyItemRemoved(pos)\nlifecycleScope.launch { dao.delete(m) }',[
+['뺀 메시지(id 포함)를 dao.delete에 넘겨 표에서도 지우려고','목록과 표를 같게 맞춘다. 7회차는 받지 않았다.'],
+['다시 넣으려고','되살리는 코드가 아니다.'],
+['개수를 세려고','removeAt은 개수가 아니라 뺀 요소를 돌려준다.'],
+['notify에 넘기려고','notify에는 pos를 넘긴다.'],
+['Toast로 보여 주려고','알림과 무관하다.']]],
+[8,'코드','insert 뒤 목록에 넣을 때 m.id = id 가 아니라 m.copy(id = id)를 쓰는 이유는?','',[
+['Message의 속성이 val이라 바꿀 수 없어서, id만 바꾼 새 객체를 만든다','data class의 copy는 지정한 속성만 바꾼 복사본을 만든다.'],
+['copy가 표에도 저장해 줘서','저장은 insert가 이미 했다.'],
+['id가 String이라서','Long이다.'],
+['m.id는 존재하지 않아서','속성은 있지만 val이다.'],
+['속도가 빨라서','속도와 무관하다.']]],
+[8,'이론','8회차 addMessage에서 dao.insert를 목록 add보다 먼저 하는 이유는?','',[
+['지울 때 필요한 id는 insert가 돌려줄 때 생기므로','id를 받은 뒤 그 id를 넣은 메시지를 목록에 넣는다.'],
+['화면을 먼저 그리면 오류가 나서','오류 문제가 아니다.'],
+['insert가 notify도 해 줘서','notify는 따로 부른다.'],
+['순서는 아무래도 상관없다','id를 받아야 하므로 순서가 중요하다.'],
+['insert가 더 느려서','속도 문제가 아니다.']]],
+[8,'코드','addMessage를 suspend fun으로 바꾼 뒤 보내기 버튼에서 부르는 올바른 모양은?','',[
+['lifecycleScope.launch { addMessage(q, true); addMessage(reply(q), false) }','suspend 함수는 launch 안에서. 한 launch 안에서 차례대로라 순서가 지켜진다.'],
+['addMessage(q, true) 를 그냥 호출','launch 밖이라 빨간 줄이 생긴다.'],
+['Thread.sleep 후 addMessage','수업 방식이 아니고 화면을 멈춘다.'],
+['onDestroy 안에서 호출','보낼 때 불러야 한다.'],
+['adapter 안에서 호출','Adapter는 데이터 저장을 맡지 않는다.']]],
+[8,'코드','Dao를 받아 두는 코드로 알맞은 것은?','private lateinit var dao: MessageDao\n// onCreate\ndao = ____',[
+['AppDatabase.get(this).messageDao()','건물(AppDatabase)에서 창구(Dao)를 받는다.'],
+['MessageDao()','interface라 직접 만들 수 없다.'],
+['Room.messageDao()','Room 객체에 그런 함수는 없다.'],
+['getSharedPreferences("dao", MODE_PRIVATE)','SharedPreferences다.'],
+['ModelServer.api','9회차 Retrofit 창구다.']]],
+
+// ───────── 9회차 ─────────
+[9,'이론','에뮬레이터 속 앱에서 내 PC의 모델 서버를 부를 때 쓰는 주소는?','',[
+['10.0.2.2','에뮬레이터가 PC를 부르는 전용 별명이다.'],
+['127.0.0.1','에뮬레이터 안에서는 에뮬레이터 자신이다.'],
+['localhost','127.0.0.1과 같다. 에뮬레이터 자신.'],
+['192.168.0.1','공유기 주소일 수 있지만 수업 방식이 아니다.'],
+['0.0.0.0','부를 주소가 아니다.']]],
+[9,'이론','모델이 앞에서 말한 내 이름을 기억하고 답하게 하려면?','',[
+['최근 대화를 messages에 함께 보낸다','서버는 앞 대화를 기억하지 않는다. 물을 때마다 함께 보낸다.'],
+['서버를 다시 켠다','기억과 무관하다.'],
+['max_tokens를 늘린다','답 길이일 뿐이다.'],
+['API 키를 바꾼다','인증과 무관하다.'],
+['readTimeout을 늘린다','기다리는 시간일 뿐이다.']]],
+[9,'이론','Android 17 에뮬레이터에서 10초 뒤 SocketTimeoutException. 가장 먼저 볼 것은?','',[
+['주변 기기(ACCESS_LOCAL_NETWORK) 권한을 허용했는지','Android 17은 로컬 네트워크를 기본으로 막아 거절하면 시간 초과가 난다.'],
+['Retrofit 버전','버전 문제가 아니다.'],
+['SYSTEM_PROMPT','수칙 문장과 무관하다.'],
+['max_tokens','답 길이와 무관하다.'],
+['RecyclerView 어댑터','목록과 무관하다.']]],
+[9,'이론','Logcat에 socket failed: EPERM. 원인은?','',[
+['INTERNET 권한이 없다','Manifest에 uses-permission INTERNET을 더한다.'],
+['서버가 꺼졌다','꺼졌으면 Failed to connect다.'],
+['http가 막혔다','그건 CLEARTEXT 오류다.'],
+['키가 틀렸다','그건 401이다.'],
+['BASE_URL 끝에 /가 없다','그건 baseUrl must end in / 오류다.']]],
+[9,'이론','Logcat에 CLEARTEXT communication … not permitted. 고칠 곳은?','',[
+['network_security_config로 10.0.2.2의 http를 허용하고 Manifest에 연결','안드로이드는 기본으로 http(평문)를 막는다.'],
+['INTERNET 권한 추가','그건 EPERM의 해결책이다.'],
+['API 키 수정','401의 해결책이다.'],
+['readTimeout 늘리기','시간 초과 문제가 아니다.'],
+['주변 기기 권한','SocketTimeout의 해결책이다.']]],
+[9,'이론','서버 응답이 401 Invalid API Key. 원인으로 가장 알맞은 것은?','',[
+['Bearer가 빠졌거나 키 오타','헤더는 "Bearer smp-test-key" 모양이어야 한다.'],
+['서버가 꺼졌다','꺼졌으면 연결 자체가 안 된다.'],
+['GET으로 보냈다','GET이면 404다.'],
+['JSON이 깨졌다','JSON 문제는 400이다.'],
+['주변 기기 권한 거절','시간 초과가 난다.']]],
+[9,'이론','모델 서버에 질문을 보낼 때 쓰는 HTTP 방식은?','',[
+['POST','본문(JSON)을 담아 보낸다. GET으로 보내면 404.'],
+['GET','이 주소는 GET을 받지 않아 404가 난다.'],
+['PUT','쓰지 않는다.'],
+['DELETE','삭제 요청이 아니다.'],
+['PATCH','쓰지 않는다.']]],
+[9,'코드','응답 JSON에서 모델의 답 글이 있는 곳은?','{ "choices": [ { "message": { "role": "assistant", "content": "…" }, "finish_reason": "stop" } ],\n  "model": "qwen3.5-4b", "usage": { … } }',[
+['choices[0].message.content','답 후보 중 첫째의 message 안 content.'],
+['usage.content','usage는 토큰 수다.'],
+['model','모델 이름이다.'],
+['choices[0].finish_reason','끝난 이유(stop/length)다.'],
+['message.role','역할 이름(assistant)이다.']]],
+[9,'이론','요청 JSON의 role로 쓰지 않는 것은?','',[
+['bot','role은 system·user·assistant 같은 정해진 이름만 쓴다.'],
+['system','비서의 수칙이다.'],
+['user','나의 말이다.'],
+['assistant','비서의 말이다.'],
+['tool','수업에서 쓰진 않았지만 OpenAI 방식에 있는 role이다.']]],
+[9,'이론','응답의 finish_reason이 "length"다. 의미와 대처는?','',[
+['답이 잘렸다 → max_tokens를 늘린다','stop은 끝까지, length는 최대 길이에 걸려 잘림.'],
+['정상 종료다 → 그대로 둔다','그건 stop이다.'],
+['키 오류 → 키 수정','키 오류는 401이다.'],
+['시간 초과 → readTimeout 증가','시간 초과는 예외로 온다.'],
+['연결 실패 → 서버 재시작','연결 실패는 응답이 아예 없다.']]],
+[9,'이론','JSON을 문자열로 이어 붙이지 않고 Retrofit+Gson을 쓰는 이유는?','',[
+['질문 속 따옴표·줄바꿈 때문에 JSON이 깨져 400이 나는 걸 막으려고','data class를 채우면 Gson이 따옴표·쉼표·괄호를 맞춘다.'],
+['인터넷이 빨라져서','속도와 무관하다.'],
+['API 키가 필요 없어져서','키는 여전히 헤더로 보낸다.'],
+['http를 허용해 줘서','http 허용은 network_security_config다.'],
+['서버가 대화를 기억해서','서버는 여전히 기억하지 않는다.']]],
+[9,'코드','@SerializedName("max_tokens") val maxTokens: Int 의 역할은?','',[
+['JSON 이름 max_tokens와 Kotlin 이름 maxTokens를 잇는다','이름이 다를 때 연결한다.'],
+['값을 300으로 고정한다','기본값은 = 300으로 따로 준다.'],
+['이 칸을 보내지 않는다','보낸다.'],
+['헤더로 보낸다','본문 JSON의 칸이다.'],
+['값을 암호화한다','암호화와 무관하다.']]],
+[9,'코드','interface ChatApi의 @Body body: ChatRequest가 하는 일은?','@POST("v1/chat/completions")\nsuspend fun chat(\n    @Header("Authorization") auth: String,\n    @Body body: ChatRequest\n): ChatResponse',[
+['ChatRequest를 JSON으로 바꿔 요청 본문에 넣는다','주문서(본문)가 된다.'],
+['헤더에 넣는다','헤더는 @Header다.'],
+['주소 뒷부분이 된다','주소는 @POST다.'],
+['응답을 담는다','응답은 반환형 ChatResponse다.'],
+['API 키를 담는다','키는 @Header의 auth다.']]],
+[9,'코드','api.chat의 첫 번째 인자로 알맞은 것은?','ModelServer.api.chat(____, body)',[
+['"Bearer ${BuildConfig.MODEL_API_KEY}"','Bearer 뒤에 한 칸 띄우고 키.'],
+['BuildConfig.MODEL_API_KEY','Bearer가 빠지면 401이다.'],
+['"Bearer" + BuildConfig.MODEL_API_KEY','한 칸 띄우지 않아 BearerSmp…가 되어 401.'],
+['"smp-test-key"','Bearer가 빠졌고 키를 코드에 직접 썼다.'],
+['"POST"','방식은 @POST로 정한다.']]],
+[9,'코드','앱이 켜지자마자 baseUrl must end in / 로 꺼진다. 고칠 줄은?','',[
+['BASE_URL = "http://10.0.2.2:8080/"','Retrofit의 baseUrl은 반드시 /로 끝나야 한다.'],
+['BASE_URL = "http://10.0.2.2:8080"','바로 이게 오류의 원인이다.'],
+['@POST("/v1/chat/completions/")','주소 뒷부분 문제가 아니다.'],
+['readTimeout(60, …)','시간 설정과 무관하다.'],
+['MODEL = "qwen3.5-4b/"','모델 이름과 무관하다.']]],
+[9,'코드','OkHttpClient의 readTimeout(60, TimeUnit.SECONDS)의 의미는?','',[
+['서버의 답을 60초까지 기다린다','모델이 생각하는 시간을 기다린다. 연결 대기는 기본 10초 그대로.'],
+['연결을 60초까지 기다린다','연결 대기는 따로이고 기본 10초다.'],
+['60초마다 다시 묻는다','반복 요청이 아니다.'],
+['답을 60자로 자른다','글자 수 제한이 아니다.'],
+['60초 뒤 앱을 끈다','앱 종료와 무관하다.']]],
+[9,'이론','converter-gson 라이브러리의 역할은?','',[
+['Kotlin 객체 ↔ JSON 변환','GsonConverterFactory가 data class와 JSON을 서로 바꾼다.'],
+['서버 주소 관리','주소는 BASE_URL이다.'],
+['권한 요청','권한은 Manifest와 RequestPermission이다.'],
+['DB 저장','Room의 일이다.'],
+['화면 목록 표시','RecyclerView의 일이다.']]],
+[9,'이론','API 키를 local.properties에 두고 BuildConfig로 꺼내는 이유는?','',[
+['키가 깃(코드 저장소)에 올라가지 않게','local.properties는 내 PC에만 있다. 단 APK 안에는 들어간다.'],
+['키가 APK에 절대 안 들어가게','빌드 때 상수로 들어가므로 APK 안에는 있다.'],
+['키를 자동으로 바꾸려고','바꾸지 않는다.'],
+['서버가 local.properties를 읽어서','서버가 아니라 Gradle이 읽는다.'],
+['http를 허용하려고','http 허용과 무관하다.']]],
+[9,'이론','코드에서 BuildConfig에 빨간 줄이 생긴다. 빠진 설정은?','',[
+['buildFeatures { buildConfig = true }','이게 있어야 BuildConfig 클래스가 만들어진다.'],
+['INTERNET 권한','권한은 빌드 클래스와 무관하다.'],
+['network_security_config','http 설정이다.'],
+['ksp 플러그인','Room 코드 생성 도구다.'],
+['converter-gson','JSON 변환 라이브러리다.']]],
+[9,'코드','askModel 첫 줄이 messages.takeLast(10)인 이유는?','val history = messages.takeLast(10).map {\n    ChatMessage(if (it.isUser) "user" else "assistant", it.text)\n}',[
+['전부 보내면 길어져 느리고 모델 한계(8192 토큰)를 넘을 수 있어서','최근 10개만으로 대화를 이어 가기에 충분하다.'],
+['서버가 10개만 받도록 정해져 있어서','서버 규칙이 아니라 앱의 선택이다.'],
+['화면에 10줄만 보여서','화면과 무관하다.'],
+['RecyclerView가 10개만 만들어서','ViewHolder 개수와 무관하다.'],
+['10개가 넘으면 Room이 지워서','Room은 지우지 않는다.']]],
+[9,'코드','위 map에서 isUser가 false인 메시지(인사·비서 답)의 role은?','',[
+['"assistant"','비서가 한 말은 assistant다.'],
+['"system"','system은 맨 앞 수칙 하나다.'],
+['"user"','user는 isUser가 true인 내 말이다.'],
+['"bot"','정해진 role 이름이 아니다.'],
+['""','빈 role은 쓰지 않는다.']]],
+[9,'코드','보낼 messages 목록을 만드는 코드로 알맞은 것은?','val body = ChatRequest(ModelServer.MODEL, ____)',[
+['listOf(ChatMessage("system", SYSTEM_PROMPT)) + history','수칙을 맨 앞에 한 번, 그 뒤에 최근 대화.'],
+['history + listOf(ChatMessage("system", SYSTEM_PROMPT))','수칙은 맨 앞이다.'],
+['history','수칙이 빠져 말투·규칙을 모른다.'],
+['listOf(ChatMessage("user", SYSTEM_PROMPT))','수칙은 user가 아니라 system이다.'],
+['messages','Message 목록이라 타입이 다르다. ChatMessage로 바꿔야 한다.']]],
+[9,'이론','askModel을 try·catch로 감싸는 이유는?','',[
+['서버 꺼짐·키·권한 오류에도 앱이 꺼지지 않고 Toast로 알리려고','실패하면 null을 돌려준다.'],
+['답을 빠르게 받으려고','속도와 무관하다.'],
+['JSON을 만들려고','JSON은 Gson이 만든다.'],
+['대화를 저장하려고','저장은 addMessage(Room)가 한다.'],
+['권한을 자동으로 받으려고','권한 요청은 따로 한다.']]],
+[9,'코드','답을 기다리는 동안 btnSend.isEnabled = false로 두는 이유는?','',[
+['여러 번 눌러 겹쳐 묻지 않게','답이 오면 다시 true로 켠다.'],
+['키보드를 숨기려고','키보드와 무관하다.'],
+['서버를 끄려고','서버와 무관하다.'],
+['목록을 비우려고','목록과 무관하다.'],
+['권한을 요청하려고','권한과 무관하다.']]],
+[9,'코드','보내기 버튼에서 addMessage(q, true)를 askModel()보다 먼저 하는 이유는?','lifecycleScope.launch {\n    addMessage(q, true)\n    btnSend.isEnabled = false\n    val answer = askModel()\n    …\n}',[
+['그래야 방금 한 질문이 최근 10개(history)에 들어가서','askModel은 messages에서 history를 만든다.'],
+['화면이 예뻐서','순서는 기능 문제다.'],
+['askModel이 q를 매개변수로 받아서','askModel은 매개변수가 없다. messages에서 꺼낸다.'],
+['Room이 먼저 저장해야 서버가 읽어서','서버는 Room을 읽지 않는다.'],
+['순서는 상관없다','질문이 빠지면 모델이 무엇을 물었는지 모른다.']]],
+[9,'이론','usesCleartextTraffic="true" 한 줄 대신 network_security_config를 쓰는 이유는?','',[
+['필요한 주소(10.0.2.2) 하나만 http를 열고 나머지는 막아 두려고','한 줄 방식은 모든 주소의 http를 연다.'],
+['한 줄 방식은 동작하지 않아서','동작은 한다.'],
+['https를 막으려고','https는 계속 허용된다.'],
+['INTERNET 권한을 대신하려고','권한은 따로 필요하다.'],
+['API 키를 숨기려고','키와 무관하다.']]],
+[9,'코드','ChatResponse에 choices만 적었다. 응답의 id·model·usage 칸은?','data class ChatResponse(val choices: List<Choice>)',[
+['적지 않은 칸은 버려진다','필요한 칸만 적으면 된다.'],
+['오류가 난다','모르는 칸은 무시한다.'],
+['choices에 합쳐진다','합쳐지지 않는다.'],
+['null로 앱이 꺼진다','적지 않았으니 접근할 일이 없다.'],
+['다음 요청에 다시 보낸다','보내지 않는다.']]],
+[9,'코드','Choice의 finishReason을 String?로 적은 이유는?','@SerializedName("finish_reason") val finishReason: String?',[
+['응답에 그 칸이 없을 수도 있어서 null을 허용','? = null 가능.'],
+['숫자일 수도 있어서','숫자가 아니다.'],
+['보내지 않으려고','받는 칸이다.'],
+['암호화하려고','무관하다.'],
+['기본값 300을 주려고','그건 maxTokens다.']]],
+[9,'이론','BASE_URL을 http://10.0.2.2:11434/로 바꾸고 MODEL·키만 맞추면 Ollama에도 물을 수 있는 이유는?','',[
+['여러 서버가 OpenAI 방식(같은 주소·JSON 모양)을 따르기 때문','주소·키·모델 이름만 다르다.'],
+['Ollama가 llama.cpp와 같은 프로그램이라서','다른 프로그램이다. 약속(API 모양)이 같다.'],
+['Retrofit이 서버를 자동 감지해서','자동 감지하지 않는다.'],
+['포트 번호는 의미가 없어서','포트가 서버를 구분한다.'],
+['불가능하다','가능하다.']]],
+[9,'이론','응답 JSON의 usage 칸이 뜻하는 것은?','',[
+['쓴 토큰 수 (클라우드는 이걸로 요금을 매김)','prompt_tokens, completion_tokens 등.'],
+['답 글','답은 choices[0].message.content다.'],
+['남은 API 키 수명','키와 무관하다.'],
+['서버 메모리 사용량','메모리가 아니다.'],
+['대화 기록','서버는 기록하지 않는다.']]],
+[9,'이론','요청 JSON의 max_tokens가 정하는 것은?','',[
+['답의 최대 길이','300이면 짧은 답에 충분하다. 넘으면 length로 잘린다.'],
+['보낼 메시지 수','메시지 수는 takeLast(10)이 정한다.'],
+['기다리는 시간','시간은 readTimeout이다.'],
+['모델 크기','모델은 정해져 있다.'],
+['API 키 길이','무관하다.']]],
+[9,'코드','주변 기기 권한을 실행 중에 요청할 때 쓰는 계약(Contract)은?','private val askLocalNetwork = registerForActivityResult(\n    ActivityResultContracts.____()) { granted -> … }',[
+['RequestPermission','허락 창을 띄우고 허용/거절(granted)을 받는다.'],
+['StartActivityForResult','설정 화면처럼 다른 Activity를 열 때 쓴다.'],
+['TakePicture','카메라 촬영이다.'],
+['GetContent','파일 고르기다.'],
+['RequestNetwork','없는 이름이다.']]],
+[9,'코드','주변 기기 권한 요청 조건문에서 SDK_INT >= 37을 검사하는 이유는?','if (Build.VERSION.SDK_INT >= 37 &&\n    checkSelfPermission(Manifest.permission.ACCESS_LOCAL_NETWORK)\n        != PackageManager.PERMISSION_GRANTED) { … }',[
+['Android 17(API 37) 이상에서만 이 권한이 필요해서','그 아래 버전은 창 없이 지나간다.'],
+['37초 뒤에 요청하려고','시간이 아니라 버전이다.'],
+['메시지가 37개 이상일 때만','메시지 수와 무관하다.'],
+['포트가 37이라서','포트는 8080이다.'],
+['INTERNET 권한 대신','INTERNET은 설치 때 따로 받는다.']]],
+[9,'이론','INTERNET 권한과 주변 기기 권한의 차이로 옳은 것은?','',[
+['INTERNET은 설치 때 허락(창 없음), 주변 기기는 실행 중 허락 창','Android 17·targetSdk 37에서 주변 기기는 사용자에게 직접 받는다.'],
+['둘 다 실행 중 창으로 받는다','INTERNET은 창이 없다.'],
+['둘 다 필요 없다','둘 다 필요하다.'],
+['INTERNET만 있으면 PC에 닿는다','Android 17은 로컬 네트워크를 따로 막는다.'],
+['주변 기기는 Manifest에 안 적는다','Manifest에도 적는다.']]],
+[9,'이론','에뮬레이터 앱에서 Failed to connect to /10.0.2.2:8080. 가장 먼저 할 일은?','',[
+['시작.bat으로 서버를 다시 켠다','검은 창이 꺼져 서버가 없다.'],
+['API 키를 바꾼다','키 문제면 401이다.'],
+['max_tokens를 늘린다','무관하다.'],
+['주소를 127.0.0.1로 바꾼다','에뮬레이터 자신을 부르게 되어 더 안 된다.'],
+['RecyclerView를 다시 연결한다','무관하다.']]],
+[9,'이론','PC 브라우저와 에뮬레이터 앱이 서버를 부르는 주소 조합으로 옳은 것은?','',[
+['브라우저 127.0.0.1:8080 / 앱 10.0.2.2:8080','같은 서버지만 부르는 쪽에 따라 주소가 다르다.'],
+['둘 다 127.0.0.1:8080','앱에서는 에뮬레이터 자신이 된다.'],
+['둘 다 10.0.2.2:8080','10.0.2.2는 에뮬레이터 전용이다.'],
+['브라우저 10.0.2.2 / 앱 127.0.0.1','반대다.'],
+['둘 다 localhost:80','포트도 주소도 다르다.']]],
+[9,'코드','@POST("v1/chat/completions")에 주소 전체가 아니라 뒷부분만 적는 이유는?','',[
+['앞부분은 Retrofit.Builder의 baseUrl(BASE_URL)이 붙여 주기 때문','BASE_URL + 뒷부분 = 전체 주소.'],
+['뒷부분만 서버가 받아서','서버는 전체 주소로 받는다.'],
+['오타를 줄이려고만','핵심은 baseUrl과 합쳐진다는 점이다.'],
+['앞부분은 Manifest에 적어서','Manifest는 주소를 정하지 않는다.'],
+['http를 숨기려고','숨기는 기능이 아니다.']]]
+];
+
+const KEY='smp79-quiz-v1';
+let saved={};try{saved=JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){}
+const store=()=>{try{localStorage.setItem(KEY,JSON.stringify(saved))}catch(e){}};
+
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=s=>esc(s).replace(/`([^`]+)`/g,'<code>$1</code>');
+const N=['①','②','③','④','⑤'];
+
+// 보기 순서는 문제별로 한 번 섞어 기억
+const order={};
+Q.forEach((q,i)=>{order[i]=saved['o'+i]||shuffle([0,1,2,3,4]);saved['o'+i]=order[i]});
+
+let filter='all',list=[],cur=0,seq=Q.map((_,i)=>i);
+const $=id=>document.getElementById(id);
+
+function build(){
+  if(filter==='wrong'){
+    list=seq.filter(i=>saved['w'+i]);
+    list.forEach(i=>{delete saved['a'+i]});store();
+  } else list=seq.filter(i=>filter==='all'||Q[i][0]==filter);
+  if(cur>=list.length)cur=0;
+  render();
+}
+function stats(){
+  const pool=filter==='wrong'?list:seq.filter(i=>filter==='all'||Q[i][0]==filter);
+  let done=0,ok=0;pool.forEach(i=>{if(saved['a'+i]!==undefined){done++;if(saved['a'+i]===0)ok++}});
+  $('score').innerHTML='맞힘 <b>'+ok+'</b> / 푼 문제 '+done+' · 전체 '+pool.length;
+  $('bar').style.width=(pool.length?done/pool.length*100:0)+'%';
+}
+function render(){
+  stats();
+  const card=$('card');
+  if(!list.length){card.innerHTML='<p class="empty">'+(filter==='wrong'?'틀린 문제가 없습니다.':'문제가 없습니다.')+'</p>';$('pos').textContent='0 / 0';return}
+  const i=list[cur],[c,t,q,code,opts]=Q[i],o=order[i],ans=saved['a'+i];
+  const done=ans!==undefined;
+  let h='<div class="meta"><span class="tag">'+c+'회차</span><span class="tag">'+t+'</span><span>문제 '+(i+1)+'</span></div>';
+  h+='<p class="q">'+fmt(q)+'</p>';
+  if(code)h+='<pre class="code">'+esc(code)+'</pre>';
+  h+='<div class="opts">'+o.map((k,n)=>{
+    let cls='';if(done){if(k===0)cls=' ok';else if(k===ans)cls=' no'}
+    return '<button class="opt'+cls+'" data-k="'+k+'"'+(done?' disabled':'')+'><span class="n">'+N[n]+'</span><span class="t">'+fmt(opts[k][0])+'</span></button>'}).join('')+'</div>';
+  if(done){
+    const right=ans===0,ci=o.indexOf(0);
+    h+='<div class="res '+(right?'ok':'no')+'">'+(right?'정답입니다':'오답입니다')+'<span>정답은 '+N[ci]+' '+fmt(opts[0][0])+'</span></div>';
+    h+='<ul class="ex">'+o.map((k,n)=>'<li class="'+(k===0?'ok':'no')+'"><b>'+N[n]+'</b><span><em>'+(k===0?'정답':'오답')+'</em>'+fmt(opts[k][1])+'</span></li>').join('')+'</ul>';
+  }
+  card.innerHTML=h;
+  $('pos').textContent=(cur+1)+' / '+list.length;
+  $('prev').disabled=cur===0;
+  $('next').textContent=cur===list.length-1?'처음으로':'다음';
+}
+
+$('card').addEventListener('click',e=>{
+  const b=e.target.closest('.opt');if(!b||b.disabled)return;
+  const i=list[cur],k=+b.dataset.k;saved['a'+i]=k;
+  if(k===0)delete saved['w'+i];else saved['w'+i]=1;
+  store();render();
+});
+$('prev').addEventListener('click',()=>{if(cur>0){cur--;render();window.scrollTo(0,0)}});
+$('next').addEventListener('click',()=>{cur=cur<list.length-1?cur+1:0;render();window.scrollTo(0,0)});
+$('shuf').addEventListener('click',()=>{seq=shuffle(seq);cur=0;build();window.scrollTo(0,0)});
+$('chips').addEventListener('click',e=>{
+  const b=e.target.closest('.chip');if(!b)return;
+  if(b.dataset.f==='reset'){
+    Q.forEach((_,i)=>{delete saved['a'+i];delete saved['w'+i]});store();
+    b.textContent='초기화됨';setTimeout(()=>{b.textContent='기록 초기화'},1200);
+    cur=0;build();return;
+  }
+  filter=b.dataset.f;
+  document.querySelectorAll('.chip').forEach(x=>x.setAttribute('aria-pressed',x===b));
+  cur=0;build();window.scrollTo(0,0);
+});
+document.addEventListener('keydown',e=>{
+  if(e.key==='ArrowRight')$('next').click();
+  if(e.key==='ArrowLeft')$('prev').click();
+});
+build();
+}
+</script>
+</body>
+</html>
